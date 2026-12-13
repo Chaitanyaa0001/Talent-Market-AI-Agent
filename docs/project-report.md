@@ -1,6 +1,6 @@
 # Talent Market Scout Agent — Project Report
 
-**Status:** core workflow implemented; local tests and Docker checks pass; live NVIDIA structured output, GitHub publication, and the required narrated demo remain outstanding.
+**Status:** core workflow implemented; 53 offline tests pass; GitHub publication and a live CLI run are complete. The live run used keyword fallback for 15 postings because LLM extraction was incomplete. The narrated demo recording remains outstanding.
 
 ## 1. What the project does
 
@@ -102,7 +102,7 @@ The Docker Compose stack maps Nginx to `127.0.0.1:8001`; the API listens on port
 | [scout/routing.py](../scout/routing.py) | Chooses clarification vs planning, broaden vs analysis, and creates parallel analysis tasks. |
 | [scout/runner.py](../scout/runner.py) | Shared CLI/API service for starting, resuming, and checking runs by thread ID. |
 | [scout/persistence.py](../scout/persistence.py) | Chooses in-memory persistence or the Postgres checkpointer based on `DATABASE_URL`. |
-| [scout/llm.py](../scout/llm.py) | NVIDIA client setup, primary/fallback selection, structured calls, JSON parsing, and tool calls. The live structured-output compatibility problem is here. |
+| [scout/llm.py](../scout/llm.py) | NVIDIA client setup, primary/fallback selection, native structured calls, JSON parsing, and tool calls. Live extraction can still be incomplete. |
 | [scout/prompts.py](../scout/prompts.py) | System prompts for clarity assessment, search planning, retrieval, extraction, and narrative writing. |
 | [scout/schemas.py](../scout/schemas.py) | Pydantic schemas for model responses and the final brief, insights, recommendations, and run notes. |
 | [scout/geo.py](../scout/geo.py) | Deterministic location-to-country hints and country/currency lookup. |
@@ -151,6 +151,7 @@ The Docker Compose stack maps Nginx to `127.0.0.1:8001`; the API listens on port
 | [tests/test_tool_and_api.py](../tests/test_tool_and_api.py) | Tool retries/cache/budget and API lifecycle tests. |
 | [tests/test_cli.py](../tests/test_cli.py) | CLI pause/resume and saved output test. |
 | [tests/test_units.py](../tests/test_units.py) | Unit tests for salary, skills, stats, dedupe, relevance, confidence, routing, and grounding. |
+| [tests/test_llm.py](../tests/test_llm.py) | Structured-output adapter selection, Nemotron thinking settings, and malformed-output fallback tests. |
 | [docs/writeup.md](writeup.md) | Assessment-oriented architecture, human-in-the-loop, limitations, and next-step write-up. |
 | [samples/01_clear_data_analyst_bangalore/](../samples/01_clear_data_analyst_bangalore/) | Clear-request example with brief JSON/Markdown, question log, and evidence postings. |
 | [samples/02_ambiguous_engineer_texas/](../samples/02_ambiguous_engineer_texas/) | Clarification/resume example with the same four output artifacts. |
@@ -161,31 +162,30 @@ The Docker Compose stack maps Nginx to `127.0.0.1:8001`; the API listens on port
 
 ### Verified
 
-- The offline suite has **50 passing tests**. Tests use fake model behavior and mocked JSearch responses, so they do not prove live NVIDIA compatibility or consume live job-search credits.
+- The offline suite has **53 passing tests**. Tests use fake model behavior and mocked JSearch responses, so they do not prove complete live NVIDIA extraction and do not consume live job-search credits.
 - Python source compilation passed after the JSearch-only cleanup.
 - The local Docker Compose stack was rebuilt. The API health check is healthy; `/health` returned OK and `/openapi.json` returned HTTP 200. Postgres was healthy.
 - Earlier local testing verified a paused clarification could be resumed after restarting the API container, using Postgres-backed checkpoint state.
-- A previous live JSearch check returned postings. Do not treat that historical check as a fresh end-to-end validation of the current model configuration.
+- A live clear-request CLI run completed: 117 raw postings were fetched, 56 relevant postings were analyzed, 15 used keyword-based skill fallback, and no usable disclosed salary data was available. This verifies end-to-end completion, not complete LLM extraction.
 
 ### Still outstanding / limitations
 
-1. **NVIDIA structured output needs a live recheck.** The previous implementation encountered unsupported `guided_json` requests and invalid JSON. The code now tries NVIDIA's native Pydantic structured-output adapter first and disables thinking for Nemotron 3.5 structured calls; the exact configured model still needs a live smoke test before relying on model-written extraction or narrative. The app retains deterministic fallbacks in [scout/llm.py](../scout/llm.py).
+1. **Live LLM extraction is partial.** The latest run completed, but 15 postings used keyword fallback after incomplete model output. The implementation uses NVIDIA's native Pydantic adapter and disables thinking for Nemotron 3.5 structured calls; don't claim full LLM coverage based on this run. Deterministic fallbacks are disclosed in the brief.
 2. **JSearch volume is bounded and costs credits.** Each page is about 10 postings; use a small page limit during smoke tests. The API does not expose a total matching count.
 3. **Optional scope not delivered:** there is no dedicated web UI, public deployment, tested multi-replica run, or long-term preference memory. These are not required for the minimum assessment.
 
 ## 6. Joveo assessment readiness
 
-The core technical requirements are substantially represented: explicit LangGraph state/nodes/routes, same-thread human pause/resume, a checkpointer, a LangChain job-search tool, Pydantic models, batched analysis, bounded broadening retries, confidence tags, and graceful failure handling. The two example runs and a technical write-up are present.
+The core technical requirements are substantially represented: explicit LangGraph state/nodes/routes, same-thread human pause/resume, a checkpointer, a LangChain job-search tool, Pydantic models, batched analysis, bounded broadening retries, confidence tags, and graceful failure handling. The two example runs, the latest demo run, and a technical write-up are present.
 
 
 ## 7. Recommended final sequence
 
-1. Rotate any API credential that was exposed during development; update the local `.env` without putting values in this report or Git.
-2. Run a small NVIDIA-only compatibility probe with the exact configured model and a minimal schema. Determine which output format that model/endpoint accepts; then update and retest the structured-call path. Test tool calling separately.
-3. Run a low-credit JSearch smoke test, then regenerate the clear and ambiguous sample runs and check the JSON, Markdown, answers, and evidence files agree.
-4. Run `pytest -q` and `docker compose up --build`; confirm API health and the pause/resume flow.
-5. Record the 2–3 minute demo only after the live run is predictable. Explain the graph, one clear run, the ambiguous pause/resume, evidence-backed output, and known limitations.
-6. Initialize/publish the GitHub repository after verifying `.env`, caches, and the assessment PDF are excluded.
+1. Record the narrated demo using the successful CLI run and explain that 15 postings used keyword fallback.
+2. Before submission, review the generated narrative: the current demo brief contains awkward salary wording, and the numeric grounding check does not catch every semantic issue.
+3. If full LLM extraction is required, investigate why 15 postings were omitted and rerun a small live check after any change.
+4. Keep `.env`, logs, caches, and assessment PDFs out of Git; `.env` is ignored and was not present in the checked GitHub commit.
+5. Run `pytest -q` before submitting; the current local result is 53 passing tests.
 
 Useful local commands:
 

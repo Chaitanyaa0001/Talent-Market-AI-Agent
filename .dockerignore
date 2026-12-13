@@ -8,4 +8,5 @@ samples
 docs
 tests
 *.pdf
+*.log
 .cache

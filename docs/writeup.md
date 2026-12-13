@@ -25,16 +25,17 @@ which discipline an unqualified “Engineer” means, so this key ambiguity stil
 unavailable. The included ambiguous sample records the answer and resumes as Software Engineer.
 
 ## Validation and limitations
-The offline suite passes **50 tests**. It uses a fake LLM and mocked JSearch responses, so it does not consume
+The offline suite passes **53 tests**. It uses a fake LLM and mocked JSearch responses, so it does not consume
 provider credits. A live one-page JSearch check returned 10 postings, and the saved clear and
 ambiguous samples contain 10 and 7 analyzed postings respectively. The samples were intentionally
 capped at one page each; treat their findings as directional, not representative market estimates.
 The ambiguous sample records one clarification answer.
 
-Live NVIDIA behavior is not covered by the offline tests. The structured-output path now tries
-NVIDIA's native Pydantic adapter first and disables thinking for Nemotron 3.5 calls to preserve output
-budget for JSON. The exact configured model still needs a live verification before relying on
-model-written analysis; deterministic fallbacks remain available. Docker Compose was built and run locally; API health and OpenAPI returned
+The latest live CLI demo run fetched 117 raw postings and analyzed 56 relevant postings; 15 postings
+used keyword-based skill extraction because LLM output was incomplete. This verifies end-to-end
+completion, not complete LLM extraction. The structured-output path tries NVIDIA's native Pydantic
+adapter first and disables thinking for Nemotron 3.5 calls to preserve output budget for JSON;
+deterministic fallbacks remain available. Docker Compose was built and run locally; API health and OpenAPI returned
 200, and a paused clarification run remained available after restarting the API container, verifying
 the Postgres checkpointer. Public deployment was not tested.
 
@@ -43,8 +44,7 @@ matching can miss unusual roles; descriptions may be truncated; and salary data 
 inconsistent. Salary-period inference is heuristic, and the brief does not convert currencies.
 
 ## Next steps
-First, verify a stable NVIDIA model and structured-output path, then rerun both samples with the
-normal search target and retry settings. The local Docker API and Postgres resume behavior have
-been tested; multi-replica scaling and public deployment have not. Next, record the requested
-narrated walkthrough and publish the repository. Longer term, add candidate-supply signals,
+If full model extraction is required, investigate the 15 fallback postings and rerun a bounded live
+check. The local Docker API and Postgres resume behavior have been tested; multi-replica scaling and
+public deployment have not. Next, record the narrated walkthrough. Longer term, add candidate-supply signals,
 stronger semantic grounding, and an evaluation set for multiple roles and markets.

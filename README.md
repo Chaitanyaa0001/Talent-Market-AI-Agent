@@ -108,7 +108,7 @@ counter is `scout.tools.jsearch.calls_used()` and the provider dashboard is the 
 ## Tests
 
 ```bash
-pytest -q      # 50 tests, fully offline; fake LLM and API responses, no keys or request credits needed
+pytest -q      # 53 tests, fully offline; fake LLM and API responses, no keys or request credits needed
 ```
 
 ## Known limitations
@@ -120,7 +120,8 @@ pytest -q      # 50 tests, fully offline; fake LLM and API responses, no keys or
 - Country is mapped to one supported market per run; there is no currency conversion.
 - The grounding check is heuristic: it catches invented numbers, not every misleading phrasing.
 - Small LLMs can still omit or mislabel skills; omitted postings fall back to a keyword lexicon.
-- Structured LLM calls now use NVIDIA's native Pydantic output adapter first, and Nemotron 3.5 requests disable
-  thinking so generation tokens are available for the JSON result. Provider/model compatibility still needs a live
-  smoke test; if it fails, the graph degrades to deterministic analysis.
+- A live CLI run completed with 56 relevant postings from 117 raw results, but 15 postings used keyword-based
+  skill extraction because LLM extraction was incomplete. The brief is usable with that fallback disclosed; do
+  not claim every posting was fully analyzed by the LLM. Structured calls use NVIDIA's native Pydantic adapter,
+  and Nemotron 3.5 requests disable thinking to reserve output tokens for JSON.
 - `MemorySaver` (default) loses paused runs on restart.
